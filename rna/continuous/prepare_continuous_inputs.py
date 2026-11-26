@@ -9,7 +9,7 @@ if __name__=='__main__':
     a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
     groups=[(a.counts,['counts_KCl.tsv','counts_Bic.tsv']),
             (a.methylation,['promoter_cohort.tsv','body_cohorts.tsv']),
-            (a.b1,['baseline_genes_states.tsv','S17_links.tsv','S17_regions.tsv'])]
+            (a.b1,['baseline_genes_states.tsv'])]
     for root,names in groups:
         for name in names:
             src=root/name

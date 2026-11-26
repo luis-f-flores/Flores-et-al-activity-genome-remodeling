@@ -19,7 +19,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parent
 COMMANDS = {"list", "plan", "check", "run", "prepare"}
 ALIASES = {"tpm": "continuous_rna", "heatmap": "kcl_tpm", "b1": "lamin_b1",
-           "genic": "genic_overlap", "lad": "lad_overlap", "limma": "regional_limma",
+           "genic": "genic_overlap", "lad": "lad_overlap",
            "damid": "damid_continuous"}
 DATASET_ALIASES = {"b1": "chipseq", "chip": "chipseq", "gene_rna": "rna", "public-lads": "public_lads"}
 

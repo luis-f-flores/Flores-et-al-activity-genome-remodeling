@@ -1,4 +1,4 @@
-"""Bdnf/Mpp7 subtraction tracks on the original 10-kb grid (Figure S8D-E)."""
+"""Bdnf/Mpp7 subtraction tracks on the original 10-kb grid (Figure S6D-E)."""
 import os
 os.environ.update(MPLBACKEND='Agg',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1')
 import numpy as np,pandas as pd,matplotlib.pyplot as plt
@@ -51,6 +51,6 @@ for i,gene in enumerate(['Bdnf','Mpp7']):
 for ax in fig.axes:ax.patch.set_alpha(0)
 fig.canvas.draw()
 
-fig.savefig(OUT/'Fig_S08DE.pdf');fig.savefig(OUT/'Fig_S08DE.png',dpi=220);plt.close(fig)
+fig.savefig(OUT/'Fig_S06DE.pdf');fig.savefig(OUT/'Fig_S06DE.png',dpi=220);plt.close(fig)
 np.savez_compressed(OUT/'subtraction_tracks.npz',**arrays)
 pd.DataFrame(rows).to_csv(OUT/'locus_summary.tsv',sep='	',index=False)

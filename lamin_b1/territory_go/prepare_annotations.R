@@ -1,0 +1,21 @@
+#!/usr/bin/env Rscript
+options(stringsAsFactors=FALSE)
+suppressPackageStartupMessages({library(org.Mm.eg.db);library(GO.db);library(AnnotationDbi)})
+stopifnot(as.character(packageVersion('org.Mm.eg.db'))=='3.16.0',as.character(packageVersion('GO.db'))=='3.16.0')
+args<-commandArgs(TRUE);stopifnot(length(args)==2)
+IN<-args[1];OUT<-args[2];dir.create(OUT,recursive=TRUE,showWarnings=FALSE)
+wt<-function(x,n)write.table(x,file.path(OUT,n),sep='\t',quote=FALSE,row.names=FALSE,na='NA')
+g<-read.delim(IN,check.names=FALSE,quote='')
+stopifnot(!anyDuplicated(paste(g$contrast,g$gene_id)))
+u<-unique(g[,c('gene_id','gene_name','gene_biotype')]);stopifnot(!anyDuplicated(u$gene_id))
+mm<-AnnotationDbi::select(org.Mm.eg.db,keys=u$gene_id,keytype='ENSEMBL',columns='ENTREZID');mm<-unique(mm[!is.na(mm$ENTREZID),]);mm$ENTREZID<-as.character(mm$ENTREZID)
+maps<-split(mm$ENTREZID,mm$ENSEMBL);ng<-vapply(u$gene_id,function(x)length(unique(maps[[x]])),integer(1));u$Entrez<-vapply(u$gene_id,function(x)paste(sort(unique(maps[[x]])),collapse=';'),character(1))
+single<-mm[mm$ENSEMBL %in% u$gene_id[ng==1],];reverse<-names(which(table(single$ENTREZID)>1))
+u$mapping_status<-ifelse(ng==0,'no_Entrez_for_Ensembl',ifelse(ng>1,'multiple_Entrez',ifelse(u$Entrez %in% reverse,'multiple_genes_for_Entrez','mapped_one_to_one')))
+
+wt(u,'64_GO_ID_mapping.tsv');valid<-u[u$mapping_status=='mapped_one_to_one',]
+go<-AnnotationDbi::select(org.Mm.eg.db,keys=valid$Entrez,keytype='ENTREZID',columns=c('GOALL','ONTOLOGYALL'));go<-unique(go[!is.na(go$GOALL)&go$ONTOLOGYALL %in% c('BP','CC'),c('ENTREZID','GOALL','ONTOLOGYALL')])
+ontologies<-AnnotationDbi::Ontology(GO.db::GOTERM);go<-go[go$GOALL %in% names(ontologies),];stopifnot(all(go$ONTOLOGYALL==unname(ontologies[go$GOALL])))
+names(go)<-c('Entrez','GO_ID','ontology');go$gene_id<-valid$gene_id[match(go$Entrez,valid$Entrez)];wt(go,'64_gene_GO.tsv')
+wt(rbind(data.frame(database='org.Mm.eg.db',metadata(org.Mm.eg.db)),data.frame(database='GO.db',metadata(GO.db))),'64_GO_annotation_metadata.tsv')
+stopifnot(nrow(u)==8725L,nrow(valid)==8462L)

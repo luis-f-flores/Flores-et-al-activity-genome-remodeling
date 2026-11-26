@@ -41,7 +41,7 @@ def coverage_plot(source,output):
     for r in rows:
         for k in ['min','max','mean','median','pct5','pct10','pct20']:
             r[k]=float(r[k])
-    out,c=start(output/'Fig_S11A.pdf',180,105)
+    out,c=start(output/'Fig_S08A.pdf',180,105)
     columns=['sample','min','max','mean','median','pct5','pct10','pct20']
     labels=['Sample','Min','Max','Mean','Median','≥5× (%)','≥10× (%)','≥20× (%)']
     xs=[4,29,49,69,92,114,137,160]
@@ -66,7 +66,7 @@ def go_plot(go_root,output):
      go+=rr
     maxrat=max(r['ratio'] for r in go)*1.1;maxq=max(r['logq'] for r in go);maxcount=max(int(r['Count']) for r in go)
     width,height=170,155
-    out,c=start(output/'Fig_S13_BF.pdf',width,height)
+    out,c=start(output/'Fig_S10_BF.pdf',width,height)
     def label(x,y,value,size=9,bold=False,align='left'):
      txt(c,x,y,value,size,bold,align,color='#000000')
     def wrap(value,available):

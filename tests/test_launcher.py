@@ -143,12 +143,37 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(destination.read_bytes(), b"author changed\n")
 
     def test_current_figure_numbers_select_current_generators(self):
-        cases = {"Fig_1": {"b1_main1", "b1_signal_spread", "b1_chr19_tracks"},
+        cases = {"Fig_1": {"b1_main1", "b1_signal_spread", "b1_chr19_tracks", "b1_territory_plot", "b1_territory_go_plot"},
                  "Fig_3": {"b1_main3", "matched_b1_plot", "b1_locus_tracks"},
-                 "Fig_5": {"kcl_heatmaps"}}
+                 "Fig_5": {"kcl_heatmaps"},
+                 "Fig_S06": {"b1_s06", "b1_supplement_tracks"},
+                 "Fig_S07": {"chromatin_context_plot"},
+                 "Fig_S11": {"gene_body_methylation"},
+                 "Fig_S12": {"promoter_overlap_plot"},
+                 "Fig_S14": {"te_loci", "iap_enrichment_plot"},
+                 "Fig_S15": {"b1_s15"}}
         for figure, expected in cases.items():
             selected = launcher.select_targets(self.args(target=["plots"], figure=[figure]), self.targets)
             self.assertTrue(expected <= {target.id for target in selected})
+
+    def test_final_figure_routes_exclude_removed_analyses(self):
+        routes = launcher.figure_routes()
+        self.assertEqual(set(routes), {f"Fig_{i}" for i in range(1, 9)} | {f"Fig_S{i:02d}" for i in range(1, 16)})
+        removed = {"regional_limma", "b1_pairwise_results", "b1_region_go", "b1_rna", "b1_gene_returns", "b1_s07", "b1_s08", "b1_s18", "promoter_matching"}
+        self.assertTrue(removed.isdisjoint(self.targets))
+        for figure in routes:
+            selected = launcher.select_targets(self.args(command="plan", figure=[figure]), self.targets)
+            self.assertTrue(removed.isdisjoint(t.id for t in selected))
+        self.assertIn("b1_response_summary", routes["Fig_3"]["targets"].split(";"))
+        self.assertEqual(self.targets["continuous_panels"].depends_on, "continuous_rna")
+        self.assertNotIn("--statistics", self.targets["promoter_overlap_plot"].arguments)
+
+    def test_staging_sources_exist(self):
+        import csv
+        with (ROOT / "common/staging.tsv").open(encoding="utf-8-sig", newline="") as handle:
+            for row in csv.DictReader(handle, delimiter="\t"):
+                source = row.get("source", next(iter(row.values())))
+                self.assertTrue((ROOT / source).is_file(), source)
 
     def test_generated_table_dependencies_are_recognized_before_execution(self):
         with tempfile.TemporaryDirectory() as temporary:

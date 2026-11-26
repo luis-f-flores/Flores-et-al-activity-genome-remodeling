@@ -6,7 +6,6 @@ R environments used for the analyses:
 
 | Analysis | R | Packages |
 |---|---|---|
-| Regional B1 models | 4.1.2 | limma 3.50.3 |
 | B1 and LAD-associated gene ontology | 4.2.3 | clusterProfiler 4.6.2, org.Mm.eg.db 3.16.0, GO.db 3.16.0 |
 | TE differential expression and effect shrinkage | 4.3.3 | DESeq2 1.42.0, apeglm 1.24.0 |
 

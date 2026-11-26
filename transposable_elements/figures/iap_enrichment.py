@@ -50,7 +50,7 @@ rect(c,31,4,8,5,GRAY);text(c,43,3,'Matched genomic',7.1)
 c.save()
 
 # Set the S17F panel height while retaining its text size.
-c=canvas.Canvas(str(OUT/'Fig_S17F.pdf'),pagesize=(128,124))
+c=canvas.Canvas(str(OUT/'Fig_S14E.pdf'),pagesize=(128,124))
 text(c,10,112,'F',11,'ArialBold');text(c,76,112,'Gene-body context',7.4,align='center')
 text(c,76,101,'Fisher P = 0.725',7.1,align='center')
 x0,y0,pw,ph=28,25,91,69

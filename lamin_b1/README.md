@@ -10,7 +10,7 @@ This workflow maps the ChIP libraries, measures B1/Input enrichment, fits a shar
 | Call LADs | `lads/train_shared_hmm.py`, `lads/select_shared_hmm.py`, `lads/summarize_lamin_b1.py` | Shared states, segments, territory, replicate agreement and PCA |
 | Map RNA genes | `annotation/build_gene_annotation.py`, `annotation/map_rna_to_refgene.py` | Stable loci and reciprocal-unique RNA/RefGene links |
 | Measure gene-span B1 | `transcription/prepare_gene_membership.py`, `transcription/build_lad_gene_measurements.py` | Eligible gene sets, B1 measurements and dependence clusters |
-| Test regional B1 | `lads/prepare_shared_lad_comparisons.py`, `lads/regional_limma.R`, `transcription/assemble_pairwise_lad_results.py` | Standardized regional tests and RNA/GO gene links |
+| Summarize LAD territory | `lads/territory_summary.py`, `territory_go/` | Mean territory across within-condition library pairs, counteracted changes and GO enrichment |
 | Compare DEGs and controls | `transcription/test_b1_rna_direction.R`, `transcription/prepare_matched_gene_controls.py`, `transcription/matched_b1.R`, `transcription/prepare_lad_overlap_inputs.py`, `transcription/lad_overlap.py` | Directional odds ratios, matched B1 differences and matched DEG/LAD overlaps |
 | Summarize nimodipine responses | `transcription/prepare_nimodipine_gene_responses.py`, `transcription/summarize_nimodipine_deg_responses.py` | B1 and RNA responses in the fixed bicuculline DEG sets |
 | Profile LADs | `lads/calculate_shared_lad_profiles.py`, `lads/characterize_shared_lads.py` | LAD body/boundary profiles, inside/outside signal and genomic context |
@@ -42,28 +42,24 @@ The annotation builders preserve gene IDs, connected transcript loci, exons and 
 From the repository root, inspect the ordered commands and then run the numerical workflow into a new output directory:
 
 ```bash
-python run.py plan --target b1_pairwise_results --target b1_directional_tests --target matched_b1 --target lad_overlap --target b1_response_summary
-python run.py run --target b1_pairwise_results --target b1_directional_tests --target matched_b1 --target lad_overlap --target b1_response_summary --output ../results/b1
+python run.py plan --target b1_territory_go_plot --target b1_directional_tests --target matched_b1 --target lad_overlap --target b1_response_summary
+python run.py run --target b1_territory_go_plot --target b1_directional_tests --target matched_b1 --target lad_overlap --target b1_response_summary --output ../results/b1
 ```
 
-HMM training uses pomegranate 0.11.1 in the declared legacy environment; set `runtime.legacy_hmm_python` to that interpreter. The launcher runs prerequisites in order. Individual scripts also accept explicit input/output paths, so a stage can be run from existing generated inputs without rebuilding earlier stages. For example:
+HMM training uses pomegranate 0.11.1 in the declared legacy environment; set `runtime.legacy_hmm_python` to that interpreter. The launcher runs prerequisites in order. Individual scripts also accept explicit input/output paths, so a stage can be run from existing generated inputs without rebuilding earlier stages. Territory summaries use every within-condition pair of libraries and take the union of intermediate and high states within each pair. Means give equal weight to each pair selection. The all-library LAD union remains the common region set for profiles and gene analyses.
 
-```bash
-python lamin_b1/lads/prepare_shared_lad_comparisons.py --signals /path/b1_signal.npz --decoded /path/selected_decoded.npz --genes /path/gene_coordinates_expression.tsv --rna /path/DEG_classification.tsv --output /path/pairwise
-Rscript lamin_b1/lads/regional_limma.R /path/pairwise
-python lamin_b1/transcription/assemble_pairwise_lad_results.py --pairwise /path/pairwise --output /path/b1_rna
-```
+Territory GO assigns genes by TSS overlap and uses the same assessed, uniquely mapped gene background for every selection. BP and CC tests retain the established package versions and cutoffs. Fig. 1H shows up to five grouped CC terms per direction that pass in every balanced pair selection, ranked by their largest pair-specific adjusted P value. Pair selections are sensitivity checks, not additional biological replicates.
 
-The regional model uses per-IP z scores; tracks, gene-span measurements and signal-spread panels use log2(B1/Input). Shared-HMM calls define the regional analyses, LAD profiles, RNA-heatmap annotations, IAP state distributions and IAP matched controls. The three DEG/LAD overlap comparisons use a common BH correction. Their plotter accepts `--overlap /path/lad_overlap/tables/RESULTS.json`, so annotations come from the calculated results.
+Fig. 2E reports the exact matched P value for the retained bicuculline-versus-TTX comparison. Fig. 3A uses BH correction across its four directional tests, with two displayed. Fig. 2B reports `100 * (Bic_vs_TTX_log2FC - Bic_Nimo_vs_TTX_log2FC) / Bic_vs_TTX_log2FC`; only the color scale is capped at −100% and +100%. The uncapped values and count at or above 25% are exported with the panel.
 
 After the numerical stages, prepare the display inputs and render the panels:
 
 ```bash
 python run.py plan --target b1_track_inputs --target b1_locus_inputs --target b1_plot_data
-python run.py run --target b1_main1 --target b1_main2 --target b1_main3 --target b1_s04 --target b1_s05 --target b1_s08 --target b1_locus_tracks --target b1_supplement_tracks --output ../results/b1
+python run.py run --target b1_main1 --target b1_main2 --target b1_main3 --target b1_s04 --target b1_s05 --target b1_s06 --target b1_locus_tracks --target b1_supplement_tracks --output ../results/b1
 ```
 
-`prepare_continuous_lad_rna.py` writes gene/region links for the continuous RNA workflow. `rna/bic/calculate_baseline_tpm.py` calculates baseline TPM from the provider counts. `prepare_b1_figure_data.py` combines that summary with computed LAD profiles, regional tests, directional tests and GO results. The RNA PCA, expression heatmap and activity scores come from `rna/bic/prepare_bic_expression.py`; the panel renderer accepts multiple `--rna-inputs` directories.
+`prepare_continuous_lad_rna.py` writes gene/region links for the continuous RNA workflow. `rna/bic/calculate_baseline_tpm.py` calculates baseline TPM from the provider counts. `prepare_b1_figure_data.py` combines that summary with computed LAD profiles, directional tests and GO results. The RNA PCA, expression heatmap and activity scores come from `rna/bic/prepare_bic_expression.py`; the panel renderer accepts multiple `--rna-inputs` directories.
 
 `prepare_locus_tracks.py` calculates the 10-kb B1 tracks and domainograms directly from the fragment-count arrays. RNA curves use condition-mean, 50-bp CPM bigWigs generated by the RNA coverage workflow. `build_smoothed_b1_tracks.py` separately writes the 90-kb smoothed B1 bigWigs from the supported 30-kb counts. Smoothing averages positive linear enrichment over three consecutive supported bins before taking log2; it does not cross unsupported gaps.
 

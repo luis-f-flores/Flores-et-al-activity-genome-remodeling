@@ -4,6 +4,16 @@ import numpy as np
 import pandas as pd
 COLS=['A0','B0','C0']+[f'{rep}{tp}{tr}' for tp in (1,6,24) for tr in ('M','K') for rep in 'ABC']
 CLASSES=['rapidPRGs','delayedPRGs','SRGs']
+
+def cluster_trajectories(z, order):
+ """Mean of fixed-cluster gene-wise Z values over genes and replicates."""
+ frame=order.copy();frame[COLS]=np.asarray(z)
+ records=[]
+ for cluster,group in frame.groupby('Cluster'):
+  for treatment in ['M','K']:
+   values=[group[['A0','B0','C0']].to_numpy().mean()]+[group[[f'{rep}{time}{treatment}' for rep in 'ABC']].to_numpy().mean() for time in [1,6,24]]
+   records.append({'cluster':int(cluster),'condition':treatment,'n_genes':len(group),**dict(zip(['0','1','6','Recovery'],map(float,values)))})
+ return pd.DataFrame(records)
 def row_z(a):
  x=np.log2(np.asarray(a,float)+1);sd=x.std(axis=1,ddof=1)
  assert (sd>0).all()
@@ -20,6 +30,7 @@ def calculate(inputs,output):
  assert np.allclose(tpm.sum(),1e6,atol=1e-7,rtol=0)
  z=row_z(tpm.loc[order.gene_id,COLS]);az=row_z(tpm.loc[members.gene_id,COLS]);am=np.stack([az[members.gene_set.eq(cl)].mean(axis=0) for cl in CLASSES])
  d=order.copy();d[COLS]=z;d.to_csv(Q/'Fig5B_TPM_Z.tsv',sep='\t',index=False)
+ cluster_trajectories(z,order).to_csv(Q/'Fig5B_cluster_mean_trajectories.tsv',sep='\t',index=False)
  d=members.copy();d[COLS]=az;d.to_csv(Q/'Fig5C_gene_TPM_Z.tsv',sep='\t',index=False)
  pd.DataFrame(am,index=CLASSES,columns=COLS).to_csv(Q/'Fig5C_class_mean_TPM_Z.tsv',sep='\t')
  return z,am

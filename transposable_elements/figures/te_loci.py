@@ -401,10 +401,7 @@ def supplement_components() -> list[Path]:
     d["hypo"] = bools(d.direct_6hr_hypo_dmr)
     d["hyper"] = bools(d.direct_6hr_hyper_dmr)
     covered = d[(d.shared_covered_positions > 0) & np.isfinite(d.mean_delta_pp_kcl_minus_mannitol)].copy()
-    iap_cov = covered[covered.iap].copy()
     focus = covered[covered.iap & covered.up].copy().sort_values("rna_log2fc_shrunk", ascending=False)
-    rho_all, p_all = spearmanr(covered.mean_delta_pp_kcl_minus_mannitol, covered.rna_log2fc_shrunk)
-    rho_iap, p_iap = spearmanr(iap_cov.mean_delta_pp_kcl_minus_mannitol, iap_cov.rna_log2fc_shrunk)
 
     fig = plt.figure(figsize=(FULL_WIDTH_IN, SUPP_HEIGHT_IN), facecolor="white")
     outer = fig.add_gridspec(
@@ -414,7 +411,7 @@ def supplement_components() -> list[Path]:
         left=0.105, right=0.95, top=0.95, bottom=0.17,
     )
     top_row = outer[0, 0].subgridspec(1, 3, width_ratios=[0.85, 1.45, 1.10], wspace=0.60)
-    bottom_row = outer[1, 0].subgridspec(1, 3, width_ratios=[1.28, 1.30, 0.88], wspace=0.62)
+    bottom_row = outer[1, 0].subgridspec(1, 2, width_ratios=[1.60, 1.0], wspace=0.62)
 
     # A — assignment confidence.
     ax = fig.add_subplot(top_row[0, 0])
@@ -466,25 +463,8 @@ def supplement_components() -> list[Path]:
     cb.ax.set_title("r", fontsize=9, pad=3)
     cb.ax.tick_params(labelsize=7.5)
 
-    # D — continuous RNA–methylation relationship.
+    # D — complete evidence matrix; every locus has one of two gene-body states.
     ax = fig.add_subplot(bottom_row[0, 0])
-    ax.scatter(covered.mean_delta_pp_kcl_minus_mannitol, covered.rna_log2fc_shrunk,
-               s=5, alpha=0.16, color="#8E8E8E", lw=0,
-               label=f"All covered (n={len(covered):,})")
-    ax.scatter(iap_cov.mean_delta_pp_kcl_minus_mannitol, iap_cov.rna_log2fc_shrunk,
-               s=10, alpha=0.65, color=ORANGE, lw=0,
-               label=f"IAP-related (n={len(iap_cov)})")
-    ax.axhline(0, color="#777777", lw=0.7); ax.axvline(0, color="#777777", lw=0.7)
-    ax.set_xlabel("KCl − Mannitol mean ΔmCG (%)")
-    ax.set_ylabel("RNA shrunken log2FC")
-    panel_title(ax, "D", "RNA–mCG relationship", y=1.05)
-    ax.text(0.03, 0.035, f"All: ρ={rho_all:.3f}, P={p_all:.3f}\nIAP: ρ={rho_iap:.3f}, P={p_iap:.3f}",
-            transform=ax.transAxes, fontsize=7.2, va="bottom")
-    ax.legend(frameon=False, fontsize=9, loc="upper left", borderaxespad=0.2)
-    style(ax)
-
-    # E — complete evidence matrix; every locus has one of two gene-body states.
-    ax = fig.add_subplot(bottom_row[0, 1])
     y = np.arange(len(focus))[::-1]
     norm_rna = TwoSlopeNorm(vmin=-10, vcenter=0, vmax=10)
     norm_mcg = TwoSlopeNorm(vmin=-50, vcenter=0, vmax=50)
@@ -505,7 +485,7 @@ def supplement_components() -> list[Path]:
     ax.set_xticks(range(5), ["Primary", "High-conf.", "ΔmCG", "DMR", "Gene body"],
                   rotation=45, ha="right", fontsize=8.2)
     ax.set_yticks([]); ax.set_xlim(-0.6, 4.6); ax.set_ylim(-1, len(focus) + 7)
-    panel_title(ax, "E", "61-locus evidence matrix", y=1.05)
+    panel_title(ax, "D", "61-locus evidence matrix", y=1.05)
     ax.spines[:].set_visible(False)
 
     # Compact continuous scales for the two RNA columns and the methylation
@@ -531,8 +511,8 @@ def supplement_components() -> list[Path]:
     ax.legend(handles=matrix_legend, frameon=False, fontsize=9, loc="upper center",
               bbox_to_anchor=(0.5, -0.22), ncol=2, handletextpad=0.3, columnspacing=0.7)
 
-    # F — concise two-state gene-body comparison.
-    ax = fig.add_subplot(bottom_row[0, 2])
+    # E — concise two-state gene-body comparison.
+    ax = fig.add_subplot(bottom_row[0, 1])
     counts = [(int((inside & focus.hypo).sum()), int(inside.sum())),
               (int((~inside & focus.hypo).sum()), int((~inside).sum()))]
     vals = [100 * a / b for a, b in counts]
@@ -545,12 +525,12 @@ def supplement_components() -> list[Path]:
     ax.set_xticks([0, 1], ["Inside", "Outside\ngene bodies"])
     ax.set_ylabel("RNA-up IAPs with hypo-DMR (%)")
     ax.set_ylim(0, max(vals) + 8)
-    panel_title(ax, "F", "Gene-body\ncontext", y=1.05)
+    panel_title(ax, "E", "Gene-body\ncontext", y=1.05)
     ax.text(0.98, 0.94, f"Fisher P={fisher_p:.3f}", transform=ax.transAxes,
             ha="right", va="top", fontsize=8.2)
     style(ax)
 
-    return save(fig, "Fig_S17_components")
+    return save(fig, "Fig_S14_components")
 
 
 def record(path: Path) -> dict:

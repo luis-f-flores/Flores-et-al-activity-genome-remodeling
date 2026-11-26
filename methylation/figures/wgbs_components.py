@@ -108,4 +108,4 @@ for ri,direction in enumerate(['hypo','hyper']):
 from matplotlib.patches import Patch
 ph=[Patch(facecolor=col,edgecolor='black',linewidth=.5,label=lab) for lab,col in [('Promoter','white'),('Gene body','#a578b6'),('Intergenic','#6f80c1'),('CpG island','black')]]
 fig.legend(handles=ph,loc='center',bbox_to_anchor=(125/PW,1-111/PH),ncol=2,frameon=False,fontsize=8,handlelength=1,columnspacing=1.2,handletextpad=.4)
-fig.savefig(OUT/'Fig_S12B.pdf');plt.close(fig)
+fig.savefig(OUT/'Fig_S09B.pdf');plt.close(fig)

@@ -1,6 +1,6 @@
 """Draw Lamin B1, RNA and IAP panels from the supplied measurement tables.
 
-The figure selector covers Main 1–3 and S4–S8/S18; locus tracks use separate
+The figure selector covers Main 1–3 and S4–S6/S15; locus tracks use separate
 renderers. Overlap annotations use
 coverage-adjusted matching results, and GO panels use the supplied simplified
 term lists and BH values."""
@@ -102,7 +102,7 @@ def legend(fig, y=3):
 def save(fig, name, out):
     # Preserve component geometry while including labels extending past the axes.
     name = {"M01B": "Fig_1B", "M01E": "Fig_1E", "M01F": "Fig_1F", "M03AE": "Fig_3AE",
-            "M02": "Fig_2", "S08ABC": "Fig_S08ABC"}.get(name, "Fig_"+name)
+            "M02": "Fig_2", "S06ABC": "Fig_S06ABC"}.get(name, "Fig_"+name)
     fig.savefig(out / f"{name}.pdf", bbox_inches="tight", pad_inches=.04,
                 metadata={"CreationDate": None, "ModDate": None})
     fig.savefig(out / f"{name}.png", dpi=200, bbox_inches="tight", pad_inches=.04)
@@ -145,8 +145,7 @@ def venn(a, row):
     a.annotate(f"{int(overlap):,}", ((-1-d+r)/2, 0), (-.9, 1.0),
                ha="center", fontsize=8, arrowprops={"arrowstyle": "-", "lw": .5})
     a.text(-d-.35, .65, "DEGs", ha="center", fontsize=8)
-    statistic = (f"BH q = {row['BH_q']:.3g}" if row["BH_q"] is not None
-                 else f"P = {row['P']:.2g}")
+    statistic = f"P = {row['P']:.3g}"
     a.text(0, -1.35, f"{row['fold']:.2f}-fold; matched {statistic}", ha="center", fontsize=8)
     a.set(aspect="equal", xlim=(min(-1.8, -d-r-.15), 1.3), ylim=(-1.5, 1.4))
     a.axis("off")
@@ -200,7 +199,7 @@ def m02(data, out):
     classes = ["rapidPRGs", "delayedPRGs", "SRGs"]
     amat = scores.pivot(index="gene_set", columns="sample", values="mean_gene_z_score").loc[classes, SAMPLES].to_numpy()
     assert amat.shape == (3, 9)
-    fig = canvas(180, 150)
+    fig = canvas(230, 150)
     legend(fig)
     title(fig, "A", "RNA PCA", 2, 10)
     a = ax(fig, 14, 23, 38, 27)
@@ -232,22 +231,39 @@ def m02(data, out):
     ea = ax(fig, 114, 23, 3.2, 32)
     ea.imshow(hm.Bic_Nimo_vs_Bic_log2FC.to_numpy()[:, None], aspect="auto", interpolation="none", cmap="RdBu_r", vmin=-2, vmax=2, rasterized=True)
     ea.axhline(111.5, color="white", lw=.7); ea.axis("off")
-    text(fig, 119, 54, "Added nimodipine: log2FC", 7.5, rotation=90, va="bottom")
+    text(fig, 115.6, 19, "Nimodipine\neffect", 7, ha="center", va="bottom")
+    effects = data.table("RNA_diagnostic_genes.tsv").set_index("gene_id").loc[hm.gene_id]
+    bic = effects.BicvsTTX_log2FoldChange.to_numpy()
+    nimo = effects.Bic_NimovsTTX_log2FoldChange.to_numpy()
+    assert np.isfinite(bic).all() and (np.abs(bic) >= .37).all()
+    reversal = 100 * (bic - nimo) / bic
+    pd.DataFrame({"gene_id": hm.gene_id, "reversal_percent": reversal,
+                  "display_percent": np.clip(reversal, -100, 100)}).to_csv(out / "Fig2B_reversal.tsv", sep="\t", index=False)
+    (out / "Fig2B_reversal_summary.json").write_text(json.dumps({"genes": len(hm), "at_least_25_percent": int((reversal >= 25).sum()), "formula": "100*(Bic_vs_TTX - Bic_Nimo_vs_TTX)/Bic_vs_TTX", "display_only_cap": [-100,100]}, indent=2)+"\n")
+    from matplotlib.colors import LinearSegmentedColormap
+    cmap = LinearSegmentedColormap.from_list("reversal", ["#b37a43", "#f7f7f7", "#008b83"])
+    ra = ax(fig, 142, 23, 3.5, 32)
+    rim = ra.imshow(reversal[:,None], aspect="auto", interpolation="none", cmap=cmap, vmin=-100, vmax=100)
+    ra.axis("off")
+    text(fig, 143.75, 19, "Reversal of\nbicuculline response (%)", 7, ha="center", va="bottom")
+    cb = fig.colorbar(rim, cax=ax(fig, 150, 29, 1.5, 21), ticks=[-100,0,100], extend="both")
+    cb.ax.set_yticklabels(["≤−100","0","≥100"]); cb.ax.tick_params(labelsize=6, length=1)
+
     for image, xx, ww, ticks in [(im, 80, 17, [-2.5, 0, 2.5]), (ea.images[0], 105, 12, [-2, 0, 2])]:
         cb = fig.colorbar(image, cax=ax(fig, xx, 61, ww, 1.4), orientation="horizontal", ticks=ticks)
         cb.ax.tick_params(labelsize=7, length=1, pad=1)
     text(fig, 80, 67, "Row z score", 8); text(fig, 106, 67, "log2FC", 8)
-    title(fig, "C", "Activity response", 126, 10)
-    a = ax(fig, 148, 25, 26, 25)
+    title(fig, "C", "Activity response", 176, 10)
+    a = ax(fig, 198, 25, 26, 25)
     imc = a.imshow(amat, aspect="auto", interpolation="none", cmap="RdBu_r", norm=TwoSlopeNorm(vmin=-1.25, vcenter=0, vmax=1.25))
     a.set_yticks(range(3), ["rPRGs (19)", "dPRGs (116)", "SRGs (38)"], fontsize=8)
     a.set_xticks([]); a.tick_params(length=0)
     for xx in [2.5, 5.5]: a.axvline(xx, color="white", lw=1)
     for spine in a.spines.values(): spine.set_visible(False)
-    bar = ax(fig, 148, 22.5, 26, 1.2)
+    bar = ax(fig, 198, 22.5, 26, 1.2)
     bar.imshow(np.repeat(np.arange(3), 3)[None, :], aspect="auto", cmap=ListedColormap(COL)); bar.axis("off")
-    cb = fig.colorbar(imc, cax=ax(fig, 150, 59, 22, 1.4), orientation="horizontal", ticks=[-1, 0, 1])
-    cb.ax.tick_params(labelsize=7, length=1, pad=1); text(fig, 146, 65, "Mean gene z score", 8)
+    cb = fig.colorbar(imc, cax=ax(fig, 200, 59, 22, 1.4), orientation="horizontal", ticks=[-1, 0, 1])
+    cb.ax.tick_params(labelsize=7, length=1, pad=1); text(fig, 196, 65, "Mean gene z score", 8)
     title(fig, "D", "TTX RNA by B1 state", 2, 79)
     a = ax(fig, 22, 93, 48, 36)
     violins = data.json("TTX_TPM_state_violin.json")
@@ -274,22 +290,7 @@ def m01(data, out):
         a.scatter(q.PC1, q.PC2, c=col, s=18)
     a.set_xlabel(f"PC1 ({variance.iloc[0]:.1f}%)"); a.set_ylabel(f"PC2 ({variance.iloc[1]:.1f}%)")
     save(fig, "M01B", out)
-    fig = canvas(180, 62)
-    title(fig, "E", "Standardized B1 change in LAD segments", 2, 2)
-    table = data.table("pairwise_B1_tests.tsv")
-    palette = {"Not detected": "#BFC5C9", "Lower B1": "#0072B2", "Higher B1": "#D55E00"}
-    for j, con in enumerate(CONS):
-        a = ax(fig, 17+60*j, 19, 39, 28); d = table[table.contrast == con]
-        for group in palette:
-            q = d[d.B1_group == group]
-            a.scatter(q.mean_z, q.B1_delta_z, c=palette[group], s=3 if group == "Not detected" else 5, alpha=.35 if group == "Not detected" else .8, lw=0, rasterized=True)
-        a.axhline(0, color="#999999", ls="--", lw=.5)
-        a.set(xlim=(-2, 4), ylim=(-5, 5), xticks=[-2, 0, 2, 4], yticks=[-4, 0, 4], xlabel="Mean B1 (z score)")
-        a.text(.02, .97, f'{(d.B1_group=="Lower B1").sum()} lower / {(d.B1_group=="Higher B1").sum()} higher', transform=a.transAxes, va="top", fontsize=7)
-        text(fig, 36+60*j, 10, HEAD[j].replace(" vs ", "\nvs "), 7.5, ha="center")
-        if j == 0: a.set_ylabel("ΔB1 (z score)")
-    save(fig, "M01E", out)
-    fig = canvas(180, 66); title(fig, "F", "LAD-body, boundary and enrichment profiles", 2, 2)
+    fig = canvas(125, 66); title(fig, "F", "LAD-body and boundary profiles", 2, 2)
     profiles = data.arrays("LAD_profiles.npz")
     for j, kind in enumerate(["body", "border"]):
         a = ax(fig, 17+60*j, 17, 40, 28)
@@ -302,13 +303,6 @@ def m01(data, out):
             a.axvline(1, color="#999", ls=":", lw=.5)
             a.set(xlim=(-.5, 1.5), xticks=[-.5, 0, 1, 1.5], xticklabels=["−500", "Start", "End", "+500"], xlabel="LAD body / flanks (kb)", ylabel="log2(B1/Input)")
         else: a.set(xlim=(-500, 500), xticks=[-500, 0, 500], xlabel="Boundary distance (kb)")
-    a = ax(fig, 138, 17, 35, 28); ratio = data.table("calibration.tsv"); ratio = ratio[ratio.scheme == "condition_depth"]
-    for j, name in enumerate(NAMES):
-        y = ratio.loc[ratio.condition == name, "inside_outside_ratio"]
-        a.scatter(j+np.linspace(-.08, .08, len(y)), y, s=18, color=COL[j]); a.plot([j-.2, j+.2], [y.median()]*2, color=COL[j], lw=1.2)
-    a.axhline(1, color="#aaa", ls="--", lw=.5)
-    a.set(xlim=(-.45, 2.45), ylim=(.98, 1.65), yticks=[1, 1.3, 1.6], xticks=[0, 1, 2], xticklabels=SHORT, ylabel="Inside / outside LADs")
-    a.tick_params(axis="x", rotation=35, labelsize=8)
     save(fig, "M01F", out)
 
 
@@ -317,7 +311,7 @@ def m03(data, out):
     fig = canvas(220, 151)
     title(fig, "A", "B1-change / DEG-direction associations", 2, 2)
     table = data.table("B1_RNA_OR.tsv")
-    for j, con in enumerate(CONS[:2]):
+    for j, con in enumerate(CONS[:1]):
         text(fig, 65+108*j, 12, HEAD[j].replace(" vs ", "\nvs "), 8, ha="center")
         a = ax(fig, 39+108*j, 27, 53, 21)
         for k, (bdir, rdir) in enumerate([("decreased", "up"), ("increased", "down")]):
@@ -336,7 +330,7 @@ def m03(data, out):
         for xx, label in [(1.04, "OR"), (1.29, "q")]:
             a.text(xx, 1.4, label, transform=a.get_yaxis_transform(), fontsize=8)
         a.tick_params(labelsize=8)
-    title(fig, "E", "GO cellular components: TTX-LAD DEGs", 2, 69)
+    title(fig, "E", "TTX LAD-associated DEGs", 2, 69)
     go = data.table("RNA_GO_CC.tsv")
     for j, direction in enumerate(["up", "down"]):
         rows = go[(go.contrast == "Bic_vs_TTX") & (go.direction == direction)]
@@ -378,23 +372,31 @@ def s04(data, out):
         for i in range(8):
             for j in range(8): a.text(j, i, f"{mat[i,j]:.2f}", ha="center", va="center", fontsize=6, color="white" if mat[i,j] > .84 else "#202020")
         fig.colorbar(im, cax=ax(fig, rect[0]+2, rect[1]+54, 38, 2), orientation="horizontal")
-    condition = np.column_stack([masks[:, group].any(1) for group in GROUPS])
-    sig = (condition*np.array([1, 2, 4])).sum(1)
-    values = {k: float(w[sig == k].sum()/1e6) for k in range(8)}
+    from itertools import combinations, product
+    choices = [list(combinations(group,2)) for group in GROUPS]
+    values = {k: [] for k in range(8)}
+    for selected in product(*choices):
+        condition = np.column_stack([masks[:,pair].any(1) for pair in selected])
+        sig = (condition*np.array([1,2,4])).sum(1)
+        for k in values: values[k].append(float(w[sig==k].sum()/1e6))
+    values = {k: float(np.mean(v)) for k,v in values.items()}
+    pd.DataFrame([{"membership":k,"mean_Mb":v} for k,v in values.items()]).to_csv(out/"S4D_territory.tsv",sep="\t",index=False)
     title(fig, "D", "Shared LAD territory (Mb)", 67, 95)
     three_sets(ax(fig, 70, 108, 48, 47), values, SHORT, "Mb")
-    title(fig, "E", "LAD state composition", 124, 95)
-    extent = data.table("condition_state_extent.tsv"); a = ax(fig, 140, 110, 35, 29)
-    for j, name in enumerate(NAMES):
-        q = extent[extent.condition == name].set_index("state"); iv = q.loc["Intermediate", "Mb"]; hv = q.loc["High", "Mb"]
-        a.barh(2-j, iv, height=.56, color="#78b9db"); a.barh(2-j, hv, left=iv, height=.56, color="#154968")
-    a.set(yticks=[2, 1, 0], yticklabels=SHORT, xlim=(0, 1650), xticks=[0, 750, 1500], xlabel="Territory (Mb)"); a.tick_params(labelsize=7)
-    fig.legend(handles=[Patch(color="#78b9db", label="Intermediate"), Patch(color="#154968", label="High")], loc="upper center", bbox_to_anchor=(.83, .12), frameon=False, fontsize=8)
+    title(fig, "E", "Inside / outside LADs", 124, 95)
+    a = ax(fig, 140, 110, 35, 29)
+    d = data.table("calibration.tsv"); d = d[d.scheme=="condition_depth"]
+    for j,name in enumerate(NAMES):
+        v=d.loc[d.condition==name,"inside_outside_ratio"]
+        a.scatter(j+np.linspace(-.08,.08,len(v)),v,color=COL[j],s=15)
+        a.plot([j-.18,j+.18],[v.median()]*2,color=COL[j])
+    a.set(xticks=[0,1,2],xticklabels=SHORT,ylabel="Inside / outside ratio")
+    a.tick_params(axis="x",rotation=35,labelsize=7)
     save(fig, "S04", out)
 
 
 def s05(data, out):
-    fig = canvas(230, 235); legend(fig)
+    fig = canvas(230, 130); legend(fig)
     calibration = data.table("calibration.tsv")
     for j, scheme in enumerate(["condition_depth", "condition_fly"]):
         title(fig, "AB"[j], ["Depth-normalized B1", "Spike-in calibrated B1"][j], 5+100*j, 14)
@@ -417,96 +419,10 @@ def s05(data, out):
         for y, v in zip([2, 1, 0], vals):
             q = np.percentile(v, [25, 50, 75]); a.plot([q[0], q[2]], [y, y], color="white", lw=3); a.scatter(q[1], y, color="#222222", s=13, zorder=4)
         a.set(ylim=(-.6, 2.6), yticks=[2, 1, 0], yticklabels=classes if j == 0 else ["", "", ""], xlabel=label); a.tick_params(labelsize=7)
-    title(fig, "D", "GO cellular components: differential B1", 5, 137)
-    go = data.table("B1_GO_CC.tsv")
-    for j, con in enumerate(CONS[:2]):
-        for k, direction in enumerate(["Higher B1", "Lower B1"]):
-            go_panel(fig, (73+112*j, 154+34*k, 35, 17), go[(go.contrast == con) & (go.direction == direction)], SHORT[j+1]+" vs TTX: "+direction)
-    go_key(fig, 73, 222)
     save(fig, "S05", out)
 
 
 def s06(data, out):
-    d = data.table("RNA_diagnostic_genes.tsv"); full = data.json("RNA_DEG_counts.json")
-    assert len(d) == 15954 and d.gene_id.is_unique
-    x, y, z = d.BicvsTTX_log2FoldChange, d.Bic_NimovsTTX_log2FoldChange, d.Bic_NimovsBic_log2FoldChange
-    direct = d.Bic_NimovsBic_DEG; extra = d.Bic_NimovsTTX_DEG & ~d.BicvsTTX_DEG
-    miss_p = extra & (x.abs() >= .37) & (d.BicvsTTX_padj > .01)
-    miss_both = extra & (x.abs() < .37) & (d.BicvsTTX_padj > .01)
-    assert [int(q.sum()) for q in [direct, extra, miss_p, miss_both]] == [55, 5394, 3670, 1724]
-    columns = [s+"_log2_normalized_count_plus1" for s in SAMPLES]
-    for sl, key in [(slice(0, 3), "TTX_SD"), (slice(3, 6), "Bic_SD"), (slice(6, 9), "Bic+Nimo_SD")]:
-        np.testing.assert_allclose(d[columns].iloc[:, sl].std(axis=1, ddof=1), d[key], rtol=1e-10, atol=1e-12)
-    fig = canvas(180, 162); up, down = "#8656A4", "#3B8D6E"
-    title(fig, "A", "Differentially expressed genes", 2, 3)
-    a = ax(fig, 73, 16, 96, 28)
-    for j, con in enumerate(["BicvsTTX", "Bic_NimovsTTX", "Bic_NimovsBic"]):
-        r = full[con]; a.barh(2-j, r["down"], height=.5, color=down); a.barh(2-j, r["up"], left=r["down"], height=.5, color=up)
-        a.text(r["DEGs"]+90, 2-j, f"{r['DEGs']:,}", va="center", fontsize=9)
-    a.set(yticks=[2, 1, 0], yticklabels=["Bic / TTX", "Bic + nimo / TTX", "Bic + nimo / Bic"], xlim=(0, 6500), xticks=[0, 3000, 6000], xlabel="Number of DEGs")
-    fig.legend(handles=[Patch(color=down, label="Downregulated"), Patch(color=up, label="Upregulated")], loc="upper right", frameon=False, fontsize=8, ncol=2)
-    title(fig, "B", "Shared expression responses", 2, 57); a = ax(fig, 25, 72, 62, 62)
-    a.hexbin(x, y, gridsize=55, mincnt=1, cmap="Greys", norm=LogNorm(), rasterized=True, linewidths=0)
-    a.plot([-6.8, 6.8], [-6.8, 6.8], ls="--", lw=.7, c="#777777")
-    for mask, col, label in [(direct & (z < 0), down, "48 downregulated"), (direct & (z > 0), up, "7 upregulated")]:
-        a.scatter(x[mask], y[mask], s=9, color=col, edgecolor="white", lw=.2, zorder=3, label=label)
-    a.set(xlim=(-6.8, 6.8), ylim=(-6.8, 6.8), xticks=[-6, 0, 6], yticks=[-6, 0, 6], xlabel="Bic / TTX log2 fold change", ylabel="Bic + nimo / TTX log2 fold change")
-    a.text(.04, .97, f"r = {np.corrcoef(x,y)[0,1]:.3f}\nn = 15,954", transform=a.transAxes, va="top", fontsize=8)
-    a.legend(frameon=False, fontsize=7, loc="lower right")
-    title(fig, "C", "Bicuculline DEG criteria", 99, 57); text(fig, 106, 65, "Combined-treatment-only DEGs (n=5,394)", 7.5)
-    a = ax(fig, 108, 79, 56, 20); counts = [int(miss_p.sum()), int(miss_both.sum())]
-    a.barh([1, 0], counts, color=["#5E7E99", "#B2BEC8"], height=.66)
-    for i, value in enumerate(counts): a.text(value+75, 1-i, f"{value:,}\n({value/5394:.1%})", va="center", fontsize=8)
-    a.set(xlim=(0, 4900), yticks=[], xticks=[0, 2000, 4000], xlabel="Genes")
-    for i, label in enumerate(["Effect passes;\nadjusted P misses", "Both criteria\nmissed"]): a.text(70, 1-i, label, va="center", fontsize=7, color="white" if i == 0 else "#202b33")
-    title(fig, "D", "Replicate variability", 99, 116); a = ax(fig, 114, 129, 48, 20)
-    for j, key in enumerate(["TTX_SD", "Bic_SD", "Bic+Nimo_SD"]):
-        q = d[key].quantile([.25, .5, .75]).to_numpy(); a.errorbar(j, q[1], yerr=[[q[1]-q[0]], [q[2]-q[1]]], fmt="o", ms=4, lw=1.3, capsize=3, c=COL[j]); a.text(j, q[2]+.035, f"{q[1]:.3f}", ha="center", fontsize=8)
-    a.set(ylim=(0, .7), xlim=(-.6, 2.6), yticks=[0, .3, .6], xticks=[0, 1, 2], xticklabels=SHORT, ylabel="Replicate SD"); a.tick_params(labelsize=8)
-    save(fig, "S06", out)
-
-
-def s07(data, out):
-    fig = canvas(250, 224)
-    title(fig, "A", "DEGs across RNA comparisons", 3, 4)
-    rna = data.table("RNA_DEG_classification.tsv")
-    sets = [set(rna.loc[(rna.contrast == c) & rna.classification.isin(["up", "down"]), "gene_id"]) for c in CONS]
-    all_genes = set.union(*sets)
-    values = {k: sum(sum((gene in s)*(1 << j) for j, s in enumerate(sets)) == k for gene in all_genes) for k in range(8)}
-    three_sets(ax(fig, 7, 18, 62, 48), values, ["Bic/TTX", "+nimo/TTX", "+nimo/Bic"])
-    rows = data.json("DEG_LAD_matched_overlap.json")
-    for j, con in enumerate([CONS[2], CONS[1]]):
-        title(fig, "BC"[j], HEAD[CONS.index(con)].replace("Bicuculline", "Bic"), 86+81*j, 4)
-        venn(ax(fig, 88+81*j, 18, 70, 51), next(r for r in rows if r["contrast"] == con))
-    go = data.table("RNA_GO_CC.tsv")
-    for j, con in enumerate([CONS[2], CONS[1]]):
-        title(fig, "DE"[j], "Directional GO cellular components", 3+125*j, 78)
-        for k, direction in enumerate(["up", "down"]):
-            go_panel(fig, (86+125*j, 92+39*k, 31, 22), go[(go.contrast == con) & (go.direction == direction)], direction.capitalize()+"regulated DEGs", .75)
-    title(fig, "F", "Added nimodipine: B1 / DEG direction", 3, 177)
-    table = data.table("B1_RNA_OR.tsv")
-    q = table[(table.contrast == CONS[2]) & (table.scheme == "condition_depth")]
-    a = ax(fig, 50, 192, 62, 18)
-    for y, (bdir, rdir) in zip([1, 0], [("decreased", "up"), ("increased", "down")]):
-        row = q[(q.B1_direction == bdir) & (q.DEG_direction == rdir)].iloc[0]
-        if np.isfinite(row.OR):
-            a.plot([max(0, row.CI_low), min(4.5, row.CI_high)], [y]*2, c="#303030", lw=1)
-            a.scatter([min(4.5, row.OR)], [y], s=18, c="black")
-            a.text(min(4.15, row.OR), y+.17, f"{row.OR:.2f}", ha="center", fontsize=8)
-        else:
-            a.text(3, y, "∞", fontsize=10, va="center")
-        if np.isfinite(row.CI_high) and row.CI_high > 4.5:
-            a.plot(4.45, y, marker=">", color="#303030", ms=4)
-        a.text(1.05, y, f"{row.BH_q:.2g}", transform=a.get_yaxis_transform(), va="center", fontsize=8)
-    a.axvline(1, color="#999", lw=.6, ls="--")
-    a.set(xlim=(0, 4.5), ylim=(-.5, 1.55), xticks=[0, 1, 2, 3, 4], yticks=[1, 0], yticklabels=["B1 ↓ / DEG ↑", "B1 ↑ / DEG ↓"], xlabel="Odds ratio")
-    a.text(1.05, 1.4, "q", transform=a.get_yaxis_transform(), fontsize=8)
-    a.tick_params(labelsize=8)
-    go_key(fig, 151, 195, .75, (50, 250))
-    save(fig, "S07", out)
-
-
-def s08(data, out):
     d = data.table("activity_B1_RNA.tsv"); rep = data.table("activity_B1_class_replicates.tsv")
     coverage = data.table("activity_LAD_coverage.tsv"); perm = data.table("activity_LAD_permutation.tsv")
     classes, sizes = ["rPRG", "dPRG", "SRG"], [19, 116, 38]
@@ -550,7 +466,7 @@ def s08(data, out):
     text(fig, 167, 106, "P", 8, ha="center")
     a.set(xlim=(-3, 60), ylim=(-.8, 8.8), yticks=[7, 4, 1], yticklabels=classes, xticks=[0, 20, 40, 60], xlabel="Genes in LADs (%)")
     text(fig, 109, 176, "Gray: random-set central 95% interval", 7.5)
-    save(fig, "S08ABC", out)
+    save(fig, "S06ABC", out)
 
 
 def s18(data, out):
@@ -658,10 +574,10 @@ def s18(data, out):
     fig.legend(handles=[Line2D([],[],color='#8B3F8D',marker='o',lw=1.5,ms=4,label='IAP-containing regions'),
      Line2D([],[],color='#60666D',marker='s',ls='--',lw=1.5,ms=4,label='Matched non-IAP regions')],
      loc='center',bbox_to_anchor=(.53,.045),ncol=2,frameon=False,fontsize=8.5)
-    save(fig, "S18", out)
+    save(fig, "S15", out)
 
 
-RENDERERS = {"M01": m01, "M02": m02, "M03": m03, "S04": s04, "S05": s05, "S06": s06, "S07": s07, "S08": s08, "S18": s18}
+RENDERERS = {"M01": m01, "M02": m02, "M03": m03, "S04": s04, "S05": s05, "S06": s06, "S15": s18}
 
 
 def main():

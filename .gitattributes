@@ -2,6 +2,7 @@
 *.sh text eol=lf
 *.py text eol=lf
 *.R text eol=lf
+*.tsv text eol=lf whitespace=-blank-at-eol
 *.pdf binary
 *.npz binary
 *.gz binary

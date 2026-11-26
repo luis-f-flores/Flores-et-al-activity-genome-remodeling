@@ -15,7 +15,7 @@ The coordinate projection uses the UCSC chain's aligned blocks. Count normalizat
 The read-coordinate filenames and sample roles are listed in `processing/samples.tsv`. Place those files from GSE104578 in `inputs/public_chromatin/reads/`. The public CpG files are `GSM2757470_Cortex_BS_1wk.txt.gz` and `GSM2757471_Cortex_BS_2wk.txt.gz`, in `inputs/public_chromatin/methylation/`. The reference directory contains `mm9.chrom.sizes`, `mm9ToMm10.over.chain.gz`, `mm10.fa` and its FASTA index. Culture CpG reports use the WGBS working layout described in `methylation/README.md`.
 
 ```bash
-python run.py plan --figure S10
+python run.py plan --figure S7
 python run.py run --target chromatin_context_plot --data-root /path/to/inputs --work-root /path/to/work --output /path/to/results
 ```
 

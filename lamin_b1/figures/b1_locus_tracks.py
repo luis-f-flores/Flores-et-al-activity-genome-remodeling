@@ -41,8 +41,8 @@ def line(x,y,w,c,ls='-'):
     fig.add_artist(Line2D([x/PW,(x+w)/PW],[1-y/PH]*2,color=c,ls=ls,lw=.8))
 def square(x,y,c):fig.add_artist(Rectangle((x/PW,1-(y+2)/PH),2/PW,2/PH,facecolor=c,edgecolor='none'))
 for x,c,ls,label in [(16,COL[0],LS[0],'TTX'),(48,COL[1],LS[1],'Bicuculline'),(92,COL[2],LS[2],'Bicuculline + nimodipine')]:line(x,10,4,c,ls);text(x+6,11,label,8.5)
-text(15,16,'Domainogram',8);square(39,13.5,'#762A83');text(43,16,'Lower B1',8);square(61,13.5,'#1B7837');text(65,16,'Higher B1',8)
-text(95,16,'HMM',8);square(105,13.5,SC[0]);text(109,16,'Non-B1',8);square(128,13.5,SC[1]);text(132,16,'Intermediate',8);square(160,13.5,SC[2]);text(164,16,'High',8)
+text(15,16,'Domainogram:',8);square(39,13.5,'#762A83');text(43,16,'Lower B1',8);square(61,13.5,'#1B7837');text(65,16,'Higher B1',8)
+text(95,16,'HMM:',8);square(105,13.5,SC[0]);text(109,16,'Non-B1',8);square(128,13.5,SC[1]);text(132,16,'Intermediate',8);square(160,13.5,SC[2]);text(164,16,'High',8)
 for gi,gene in enumerate(['Ccbe1','Grin2a']):
     d=view[gene];r=d['r'];left=15+gi*94;wid=65;axes=[]
     text(3+gi*94,3.5,'CD'[gi],11,fontweight='bold');text(8+gi*94,3.5,gene,9,fontstyle='italic')
@@ -54,12 +54,12 @@ for gi,gene in enumerate(['Ccbe1','Grin2a']):
     aa.axvspan(r.start0/1e6,r.end0/1e6,color='#f1f1f1',lw=0,zorder=-2);aa.set_ylim(-.5,.9);aa.set_yticks([-.5,0,.3,.6,.9]);aa.set_ylabel('Δlog2(B1/Input)',fontsize=8.5,labelpad=2);aa.spines['bottom'].set_visible(False);aa.tick_params(axis='y',length=2,pad=2)
     assert np.nanmin(d['delta'])>=-.5 and np.nanmax(d['delta'])<=.9
     aa.text(.99,.97,'Change from TTX',ha='right',va='top',fontsize=7.5,transform=aa.transAxes)
-    aa=ax(left,68,wid,3.6);axes.append(aa);hmm_ax=aa
+    aa=ax(left,68,wid,5.4);axes.append(aa);hmm_ax=aa
     for k in range(3):
         for j,s0 in enumerate(d['hmm_starts']):
             aa.add_patch(Rectangle((s0/1e6,2-k-.4),.03,.8,facecolor=SC[d['hmm_states'][j,k]],edgecolor='none'))
-        fig.add_artist(Rectangle(((left-1.9)/PW,1-(68+k*1.2+.95)/PH),1.1/PW,.95/PH,facecolor=COL[k],edgecolor='none'))
-    aa.set_ylim(-.5,2.5);aa.set_yticks([]);aa.spines['left'].set_visible(False);aa.spines['bottom'].set_visible(False);text(left-2.5,70.5,'HMM',8,ha='right')
+        fig.add_artist(Rectangle(((left-1.9)/PW,1-(68+k*1.8+1.6)/PH),1.1/PW,1.4/PH,facecolor=COL[k],edgecolor='none'))
+    aa.set_ylim(-.5,2.5);aa.set_yticks([]);aa.spines['left'].set_visible(False);aa.spines['bottom'].set_visible(False);text(left-2.5,70.5,'HMM:',8,ha='right')
     text(left,76.5,'RNA (CPM)',8.5)
     text(left,80,f'log2FC {r.fc_Bic_vs_TTX:+.2f}; q={r.q_Bic_vs_TTX:.3g}',7.8)
     rna_axes=[]

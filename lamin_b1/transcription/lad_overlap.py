@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import hypergeom
 
-CONTRASTS = ['Bic_vs_TTX', 'Bic_Nimo_vs_Bic', 'Bic_Nimo_vs_TTX']
+CONTRASTS = ['Bic_vs_TTX']
 
 
 def cdf(values, foreground, weights):
@@ -109,12 +109,7 @@ def main():
         cells += c
         membership.to_csv(output / (contrast + '_membership.tsv'), sep='\t', index=False)
         (output / (contrast + '_exact_null.json')).write_text(json.dumps(null, indent=2) + '\n')
-    pvalues = np.array([row['P'] for row in results])
-    order = np.argsort(pvalues)
-    qvalues = np.empty(3)
-    qvalues[order] = np.minimum(1, np.minimum.accumulate((pvalues[order] * 3 / np.arange(1, 4))[::-1])[::-1])
-    for row, qvalue in zip(results, qvalues):
-        row['BH_q'] = float(qvalue)
+    # One prespecified comparison: report its exact P value without a cross-comparison BH adjustment.
     (output / 'RESULTS.json').write_text(json.dumps({'comparisons': results}, indent=2) + '\n')
     pd.DataFrame(results).to_csv(output / 'overlap_results.tsv', sep='\t', index=False)
     pd.DataFrame(balance).to_csv(output / 'balance.tsv', sep='\t', index=False)

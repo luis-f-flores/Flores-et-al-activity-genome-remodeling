@@ -59,8 +59,8 @@ for dr,offset in [('down',0),('up',2.0)]:
         ax.plot([x-.13,x+.13],[v.mean(),v.mean()],color=INK,lw=1.8,zorder=4)
     ax.plot([x0,x0,x1,x1],[.49,.52,.52,.49],color=INK,lw=.9)
     ax.text((x0+x1)/2,.545,f'P = {r.Holm_P_LAD_cluster:.5f}',ha='center',fontsize=7.8)
-    name='RNA-down' if dr=='down' else 'RNA-up'
-    ax.text((x0+x1)/2,-.43,f'{name} (n = {len(a)})',transform=ax.get_xaxis_transform(),ha='center',fontsize=8,color=C[dr])
+    name='Downregulated DEGs' if dr=='down' else 'Upregulated DEGs'
+    ax.text((x0+x1)/2,-.43,f'{name} (n = {len(a)})',transform=ax.get_xaxis_transform(),ha='center',fontsize=7,color=C[dr])
 ax.set_xlim(-.5,3.25);ax.set_ylim(-.59,.64);ax.set_yticks([-.4,-.2,0,.2,.4,.6])
 ax.set_xticks([0,.75,2,2.75],['Matched\ncontrols','DEGs','Matched\ncontrols','DEGs'])
 ax.set_ylabel('ΔB1 [log2(B1/Input)]',labelpad=3);style(ax)

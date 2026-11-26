@@ -71,7 +71,7 @@ fig.canvas.draw();renderer=fig.canvas.get_renderer();fw,fh=fig.canvas.get_width_
 for t in fig.findobj(matplotlib.text.Text):
  if t.get_visible() and t.get_text():
   box=t.get_window_extent(renderer);assert box.x0>=-1 and box.y0>=-1 and box.x1<=fw+1 and box.y1<=fh+1,(t.get_text(),box)
-name='Fig_S10';outputs=[]
+name='Fig_S07';outputs=[]
 for ext in ['png','pdf','svg']:
  dst=FO/(name+'.'+ext);fig.savefig(dst,dpi=300);outputs.append(dst)
 plt.close(fig)

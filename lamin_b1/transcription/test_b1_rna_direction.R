@@ -7,7 +7,8 @@ gb_path <- function(name) {
 }
 root<-commandArgs(TRUE)[1]
 d<-read.delim(file.path(root,'76_gene_measurements.tsv'));reps<-read.delim(file.path(root,'76_gene_replicates.tsv'));out<-list()
-cons<-c('Bic_vs_TTX','Bic_Nimo_vs_Bic','Bic_Nimo_vs_TTX');pairs<-list(c(1,2),c(2,3),c(1,3))
+# Four directional tests within the retained Bic-versus-TTX comparison.
+cons<-c('Bic_vs_TTX');pairs<-list(c(1,2))
 for(s in c('condition_depth')) for(k in seq_along(cons)) {
  con<-cons[k];g<-d[d$contrast==con & d$scheme==s,]
  rr<-reps[reps$scheme==s,];rr<-rr[match(g$gene_id,rr$gene_id),];stopifnot(identical(rr$gene_id,g$gene_id))

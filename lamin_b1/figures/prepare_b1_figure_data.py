@@ -16,7 +16,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for key in ['signals', 'counts', 'decoded', 'summary', 'profiles', 'output']:
         p.add_argument('--' + key, type=Path, required=True)
-    for key in ['pairwise', 'directional', 'b1-go', 'rna-go', 'context', 'activity', 'baseline-tpm']:
+    for key in ['directional', 'rna-go', 'context', 'activity', 'baseline-tpm']:
         p.add_argument('--' + key, type=Path)
     a = p.parse_args(); a.output.mkdir(parents=True, exist_ok=True)
     v = np.load(a.signals); counts = np.load(a.counts)['counts']; states = np.load(a.decoded)['states']
@@ -53,11 +53,11 @@ def main():
                           'contrast_ratio': 'inside_outside_ratio'})
     d[['scheme', 'sample', 'condition', 'LAD_mean_log2', 'nonLAD_mean_log2', 'inside_outside_ratio']].to_csv(
         a.output / 'calibration.tsv', sep='\t', index=False)
-    for source, name in [(a.pairwise, 'pairwise_B1_tests.tsv'), (a.directional, 'B1_RNA_OR.tsv'),
+    for source, name in [(a.directional, 'B1_RNA_OR.tsv'),
                          (a.context, 'LAD_context.tsv')]:
         if source:
             shutil.copyfile(source, a.output / name)
-    for source, name in [(a.b1_go, 'B1_GO_CC.tsv'), (a.rna_go, 'RNA_GO_CC.tsv')]:
+    for source, name in [(a.rna_go, 'RNA_GO_CC.tsv')]:
         if source:
             d = pd.read_csv(source, sep='\t')
             if 'ontology' in d:

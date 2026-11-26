@@ -81,7 +81,7 @@ def render(p,dpi):
     d=P.PdfDocument(p);pg=d[0];bm=pg.render(scale=dpi/72);im=bm.to_pil().convert('RGB').copy();bm.close();pg.close();d.close();return im
 
 # Draw the quantitative panels on their own canvas.
-pdf=args.output/'Fig_S14.pdf'
+pdf=args.output/'Fig_S11.pdf'
 c=canvas.Canvas(str(pdf),pagesize=(530,290),invariant=1)
 draw_gene_body_panels(c)
 c.save()
